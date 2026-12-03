@@ -1,2 +1,1 @@
-# monitor
-wa monitor
+# WA Monitor Demo\n\nBuka `index.html` di browser atau gunakan VS Code Live Server. Website ini hanya simulasi lokal: tidak mengirim pesan WhatsApp, tidak terhubung ke Meta/respond.io, dan memakai data contoh. Untuk integrasi nyata, buat backend Node.js/Express dan simpan token di environment variables; jangan pernah menaruh token di frontend. Untuk mempertahankan WhatsApp Business App, gunakan onboarding yang mendukung Coexistence.\n
