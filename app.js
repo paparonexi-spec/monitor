@@ -1,1 +1,191 @@
-const $=id=>document.getElementById(id);let rows=JSON.parse(localStorage.getItem("waDemoRows")||"null")||[{time:"03/12/2026 09.42",phone:"6281234567890",cat:"Notifikasi monitoring",msg:"Status server normal.",status:"Berhasil"},{time:"03/12/2026 09.18",phone:"6281355550123",cat:"Pembaruan status",msg:"Data monitoring diperbarui.",status:"Menunggu"}];let n={total:128,sent:116,pending:8,failed:4};function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function draw(){$("logs").innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.phone)}</td><td>${esc(r.cat)}</td><td>${esc(r.msg)}</td><td><span class="badge">${esc(r.status)}</span></td></tr>`).join(""):'<tr><td colspan="5">Belum ada aktivitas.</td></tr>';Object.entries({total:"total",sent:"sent",pending:"pending",failed:"failed"}).forEach(([k,id])=>$(id).textContent=n[k])}function save(){localStorage.setItem("waDemoRows",JSON.stringify(rows))}$("form").addEventListener("submit",e=>{e.preventDefault();let phone=$("phone").value.replace(/[ +]/g,"");if(!/^\d{8,15}$/.test(phone)){$("result").textContent="Format nomor tidak valid. Gunakan kode negara, misalnya 62812...";return}rows.unshift({time:new Date().toLocaleString("id-ID"),phone,cat:$("category").value,msg:$("message").value,status:"Berhasil"});rows=rows.slice(0,40);n.total++;n.sent++;save();draw();$("result").textContent="Simulasi dicatat. Tidak ada pesan WhatsApp yang dikirim.";$("message").value=""});$("clear").onclick=()=>{rows=[];save();draw()};$("add").onclick=()=>{let name=prompt("Nama kontak contoh");if(!name)return;let phone=prompt("Nomor contoh, format 62...");if(!phone)return;let el=document.createElement("div");el.className="contact";el.innerHTML=`<b>${esc(name.slice(0,2).toUpperCase())}</b><span><strong>${esc(name)}</strong><small>${esc(phone)}</small></span><i>Contoh</i>`;$("contactList").append(el)};$("export").onclick=()=>{let data=[["Waktu","Nomor","Kategori","Pesan","Status"],...rows.map(r=>[r.time,r.phone,r.cat,r.msg,r.status])];let csv=data.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download="wa-monitor-demo.csv";a.click();URL.revokeObjectURL(a.href)};draw();
+
+const form = document.getElementById("form");
+const result = document.getElementById("result");
+const sendButton = document.getElementById("sendButton");
+
+let logs = [];
+
+function updateStats() {
+    document.getElementById("total").textContent = logs.length;
+
+    document.getElementById("sent").textContent =
+        logs.filter(x => x.status === "accepted").length;
+
+    document.getElementById("pending").textContent =
+        logs.filter(x => x.status === "pending").length;
+
+    document.getElementById("failed").textContent =
+        logs.filter(x => x.status === "failed").length;
+}
+
+function renderLogs() {
+    const tbody = document.getElementById("logs");
+    tbody.replaceChildren();
+
+    logs.forEach(item => {
+        const tr = document.createElement("tr");
+
+        [
+            item.time,
+            item.phone,
+            item.category,
+            item.message,
+            item.status
+        ].forEach(value => {
+            const td = document.createElement("td");
+            td.textContent = value;
+            tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+    });
+
+    updateStats();
+}
+
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const phone = document.getElementById("phone").value.trim();
+    const category = document.getElementById("category").value;
+    const message = document.getElementById("message").value.trim();
+
+    if (!/^62\d{8,15}$/.test(phone)) {
+        result.textContent = "Gunakan format nomor internasional, contoh 62812xxxxxxxx.";
+        return;
+    }
+
+    if (!message) {
+        result.textContent = "Isi pesan tidak boleh kosong.";
+        return;
+    }
+
+    sendButton.disabled = true;
+    sendButton.textContent = "Mengirim...";
+
+    result.textContent = "Menghubungi WhatsApp Cloud API...";
+
+    const log = {
+        time: new Date().toLocaleString("id-ID"),
+        phone,
+        category,
+        message,
+        status: "pending"
+    };
+
+    try {
+        const response = await fetch("/send-message", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                to: phone,
+                message
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.error?.error?.message ||
+                data.error?.message ||
+                "Pengiriman gagal"
+            );
+        }
+
+        log.status = "accepted";
+        log.messageId = data.data?.messages?.[0]?.id || "";
+
+        result.textContent =
+            "Berhasil diterima API Meta. ID: " + log.messageId;
+
+    } catch (error) {
+
+        log.status = "failed";
+        result.textContent = "Gagal mengirim: " + error.message;
+
+    } finally {
+
+        logs.unshift(log);
+        renderLogs();
+
+        sendButton.disabled = false;
+        sendButton.textContent = "Kirim WhatsApp →";
+    }
+});
+
+document.getElementById("clear").addEventListener("click", () => {
+    logs = [];
+    renderLogs();
+    result.textContent = "Riwayat dashboard dibersihkan.";
+});
+
+document.getElementById("export").addEventListener("click", () => {
+
+    const header = ["Waktu", "Nomor", "Kategori", "Pesan", "Status"];
+
+    const rows = logs.map(item => [
+        item.time,
+        item.phone,
+        item.category,
+        item.message,
+        item.status
+    ]);
+
+    const csv = [header, ...rows]
+        .map(row => row.map(value =>
+            '"' + String(value).replace(/"/g, '""') + '"'
+        ).join(","))
+        .join("\n");
+
+    const blob = new Blob(["\uFEFF" + csv], {
+        type: "text/csv;charset=utf-8"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "riwayat-whatsapp.csv";
+    link.click();
+
+    URL.revokeObjectURL(url);
+});
+
+document.getElementById("add").addEventListener("click", () => {
+
+    const phone = prompt("Masukkan nomor WhatsApp:");
+
+    if (!phone) return;
+
+    const name = prompt("Masukkan nama kontak:");
+
+    if (!name) return;
+
+    const contact = document.createElement("div");
+    contact.className = "contact";
+
+    const initial = document.createElement("b");
+    initial.textContent = name.substring(0, 2).toUpperCase();
+
+    const info = document.createElement("span");
+
+    const strong = document.createElement("strong");
+    strong.textContent = name;
+
+    const small = document.createElement("small");
+    small.textContent = phone;
+
+    const active = document.createElement("i");
+    active.textContent = "Aktif";
+
+    info.append(strong, small);
+    contact.append(initial, info, active);
+
+    document.getElementById("contactList").appendChild(contact);
+
+});
+
+updateStats();
