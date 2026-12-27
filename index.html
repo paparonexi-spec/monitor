@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="MonitorDesk Information System">
+  <title>MonitorDesk — Monitoring Workspace</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/dashboard.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#"><span class="brand-mark">M</span><span>Monitor<span class="muted">Desk</span><small>INFORMATION SYSTEM</small></span></a>
+    <div class="nav-label">WORKSPACE</div>
+    <nav>
+      <a class="nav-link active" href="#overview"><span>◫</span> Overview</a>
+      <a class="nav-link" href="#monitoring"><span>▤</span> Monitoring Data</a>
+      <a class="nav-link" href="#notifications"><span>↗</span> Notifications</a>
+    </nav>
+    <div class="sidebar-bottom"><span class="status-dot"></span> Sistem lokal <small>v1.0.0</small></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div><div class="eyebrow">WORKSPACE / MONITORING</div><h1>Dashboard Overview</h1></div>
+      <div class="top-actions"><span class="live"><i></i> SYSTEM ONLINE</span><button class="icon-button" id="refreshButton" title="Muat ulang">↻</button></div>
+    </header>
+
+    <section id="overview">
+      <div class="welcome"><div><div class="eyebrow">MONITORING CENTER</div><h2>Selamat datang di MonitorDesk.</h2><p>Pantau data dan kelola notifikasi dari satu tempat.</p></div><div class="welcome-icon">⌁</div></div>
+      <div class="stats-grid">
+        <article class="stat-card"><div class="stat-top"><span>Total data monitoring</span><span class="stat-icon">▤</span></div><strong id="totalData">—</strong><small>Data tercatat</small></article>
+        <article class="stat-card"><div class="stat-top"><span>Notifikasi berhasil</span><span class="stat-icon">↗</span></div><strong id="totalNotifications">—</strong><small>Pengiriman berhasil</small></article>
+        <article class="stat-card"><div class="stat-top"><span>Aktivitas tercatat</span><span class="stat-icon">◷</span></div><strong id="totalActivities">—</strong><small>Log aktivitas</small></article>
+        <article class="stat-card"><div class="stat-top"><span>Perlu diperiksa</span><span class="stat-icon warning">!</span></div><strong id="needsReview">—</strong><small>Perlu tindak lanjut</small></article>
+      </div>
+    </section>
+
+    <section class="content-grid" id="monitoring">
+      <article class="panel">
+        <div class="panel-heading"><div><div class="eyebrow">DATA CENTER</div><h3>Monitoring Data</h3></div><button class="button secondary" id="loadRecords">Muat data</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Nama</th><th>Kategori</th><th>Status</th><th>Tanggal</th></tr></thead><tbody id="recordsBody"><tr><td colspan="4" class="empty">Tekan “Muat data” untuk mengambil data.</td></tr></tbody></table></div>
+      </article>
+      <article class="panel activity-panel">
+        <div class="panel-heading"><div><div class="eyebrow">SYSTEM STATUS</div><h3>Koneksi layanan</h3></div></div>
+        <div class="service-row"><span class="service-symbol sheets">▦</span><div><b>Google Apps Script</b><small>Database bridge</small></div><span class="service-state" id="gasState">Belum diuji</span></div>
+        <div class="service-row"><span class="service-symbol telegram">➤</span><div><b>Telegram Bot API</b><small>Prioritas notifikasi</small></div><span class="service-state">Siap dikonfigurasi</span></div>
+        <div class="service-row"><span class="service-symbol whatsapp">◉</span><div><b>WhatsApp Cloud API</b><small>Opsional</small></div><span class="service-state">Opsional</span></div>
+        <p class="hint">Status layanan diperbarui saat API terkait digunakan.</p>
+      </article>
+    </section>
+
+    <section class="panel notification-panel" id="notifications">
+      <div class="panel-heading"><div><div class="eyebrow">MESSAGE CENTER</div><h3>Kirim notifikasi Telegram</h3></div><span class="tag">TELEGRAM BOT</span></div>
+      <form id="telegramForm">
+        <label for="chatId">Chat ID <span class="optional">(kosongkan jika sudah diatur di .env)</span></label>
+        <input id="chatId" name="chatId" placeholder="Contoh: 123456789">
+        <label for="message">Pesan</label>
+        <textarea id="message" name="message" rows="3" placeholder="Tulis pesan notifikasi..." required></textarea>
+        <div class="form-footer"><p id="telegramFeedback" class="feedback" role="status"></p><button class="button primary" type="submit">Kirim pesan <span>→</span></button></div>
+      </form>
+    </section>
+    <footer>MonitorDesk <span>•</span> Local monitoring workspace</footer>
+  </main>
+</body>
+</html>
